@@ -1,0 +1,154 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Claim ₹30 — Demo</title>
+  <style>
+    :root{ --bg1:#06b6d4; --bg2:#8b5cf6; --card:#0f1724; --muted:rgba(255,255,255,0.12); --accent:#22c55e }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--bg1),var(--bg2));}
+    .card{width:360px;max-width:92vw;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:18px;padding:28px;box-shadow:0 18px 40px rgba(2,6,23,0.6);color:#e6eef9}
+    h1{margin:0;font-size:34px;text-align:center;letter-spacing:1px}
+    p.lead{color:rgba(230,238,249,0.6);text-align:center;margin:8px 0 20px}
+    .input{display:block;width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:#e6eef9;font-size:15px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+    .ch{background:rgba(255,255,255,0.03);padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+    .ch.checked{background:var(--accent);color:#063024;border-color:rgba(0,0,0,0.05)}
+    .radio{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);display:grid;place-items:center;flex-shrink:0}
+    .ch.checked .radio{background:#fff;border-color:transparent}
+    .ch span{font-weight:600}
+    .btn{margin-top:18px;width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;background:rgba(255,255,255,0.06);color:rgba(230,238,249,0.7);cursor:not-allowed}
+    .btn.ready{background:linear-gradient(90deg,#10b981,#84cc16);color:#01210f;cursor:pointer}
+    .small{font-size:13px;color:rgba(230,238,249,0.6);text-align:center;margin-top:12px}
+    /* modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center}
+    .overlay.show{display:flex}
+    .modal{background:#0b1220;padding:22px;border-radius:12px;color:#e6eef9;min-width:260px;text-align:center}
+    .loading{height:8px;background:rgba(255,255,255,0.06);border-radius:10px;overflow:hidden;margin-top:12px}
+    .loading > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#34d399,#60a5fa);animation:load 2s linear forwards}
+    @keyframes load{to{width:100%}}
+    @media (min-width:600px){.card{width:420px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>Claim ₹30</h1>
+    <p class="lead">Enter UPI ID and join all channels to unlock.</p><input id="upi" class="input" placeholder="yourname@upi" aria-label="UPI ID" />
+
+<div class="grid" id="channels">
+  <!-- 8 channel buttons + 1 free upi box -->
+</div>
+
+<button id="getReward" class="btn" disabled>GET REWARD</button>
+<div class="small">* Click a channel to "join" (opens link). All channels must be marked to claim.</div>
+
+  </div>  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div id="modalText">Submitting your request...</div>
+      <div class="loading" aria-hidden="true"><i></i></div>
+      <div style="margin-top:14px"><button id="modalOk" style="padding:8px 12px;border-radius:8px;border:none;background:#fff;color:#111;display:none">OK</button></div>
+    </div>
+  </div>  <script>
+    // Channels data (you can change links)
+    const channels = [
+      {title:'Channel 1', url:'https://t.me/example1'},
+      {title:'Channel 2', url:'https://t.me/example2'},
+      {title:'Channel 3', url:'https://t.me/example3'},
+      {title:'FREE UPI CLAIM', url:'https://t.me/example4'},
+      {title:'Channel 4', url:'https://t.me/example5'},
+      {title:'Channel 5', url:'https://t.me/example6'},
+      {title:'Channel 6', url:'https://t.me/example7'},
+      {title:'Channel 7', url:'https://t.me/example8'},
+      {title:'Channel 8', url:'https://t.me/example9'},
+      {title:'FREE UPI 3K', url:'https://t.me/example10'}
+    ];
+
+    const grid = document.getElementById('channels');
+    const upi = document.getElementById('upi');
+    const btn = document.getElementById('getReward');
+    const overlay = document.getElementById('overlay');
+    const modalText = document.getElementById('modalText');
+    const modalOk = document.getElementById('modalOk');
+
+    // Create channel tiles
+    channels.forEach((c,i)=>{
+      const d = document.createElement('div');
+      d.className='ch';
+      d.innerHTML = `
+        <div class="radio" aria-hidden="true">${i===0?'<svg width=12 height=8 viewBox="0 0 24 24"><path fill="#063024" d="M20.285 6.708L9 18l-5.285-5.284 1.97-1.97L9 14.06 18.314 4.74z"></path></svg>':''}</div>
+        <span>${c.title}</span>
+      `;
+
+      // track checked state
+      d.dataset.checked='false';
+
+      d.addEventListener('click', (e)=>{
+        // open link in new tab to simulate join
+        window.open(c.url, '_blank');
+        // mark as checked
+        d.classList.add('checked');
+        d.dataset.checked='true';
+        checkReady();
+      });
+
+      grid.appendChild(d);
+    });
+
+    function isUpiValid(v){
+      // simple UPI pattern: some@bank or some@ybl etc
+      return /^[\w.-]{2,}@\w{2,}$/i.test(v.trim());
+    }
+
+    function checkReady(){
+      const tiles = Array.from(document.querySelectorAll('.ch'));
+      const allChecked = tiles.every(t=>t.dataset.checked==='true');
+      if(allChecked && isUpiValid(upi.value)){
+        btn.classList.add('ready');
+        btn.disabled=false;
+        btn.textContent='GET REWARD';
+      } else {
+        btn.classList.remove('ready');
+        btn.disabled=true;
+      }
+    }
+
+    upi.addEventListener('input',checkReady);
+
+    btn.addEventListener('click',()=>{
+      // final verification
+      if(!isUpiValid(upi.value)){
+        alert('Please enter a valid UPI id like yourname@upi');
+        return;
+      }
+      // show modal
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden','false');
+      modalText.textContent='Submitting your request for ₹30...';
+
+      // simulate server request
+      setTimeout(()=>{
+        modalText.textContent = `Your request for ₹30 has been submitted!`;
+        document.querySelector('.loading i').style.width='100%';
+        modalOk.style.display='inline-block';
+        // here you can POST data to your server
+        /*
+        fetch('/api/claim', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({upi:upi.value})})
+          .then(r=>r.json()).then(res=>{console.log(res)}).catch(e=>console.error(e));
+        */
+      },1500);
+    });
+
+    modalOk.addEventListener('click', ()=>{
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+      // reset UI if you want
+      // location.reload();
+    });
+
+    // keyboard friendly
+    document.addEventListener('keydown', e=>{if(e.key==='Escape')overlay.classList.remove('show')});
+
+  </script></body>
+                                                                       </html>
